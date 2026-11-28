@@ -2,16 +2,22 @@ package io.github.emberbocor.secondchancetrader.config;
 
 import java.nio.file.Path;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 
 import io.github.emberbocor.secondchancetrader.SecondChanceTrader;
 import io.github.emberbocor.secondchancetrader.lost.LossCause;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 final class ServerConfigReader {
-    private static final Set<String> KEYS = Set.of("lossCauses", "maxOffersPerTrader", "maxStoredPerPlayer", "priceMultiplier");
+    private static final Set<String> KEYS = Set.of("lossCauses", "maxOffersPerTrader", "maxStoredPerPlayer", "priceMultiplier", "itemValues");
+    private static final Pattern WHOLE_NUMBER = Pattern.compile("-?[0-9]{1,9}");
 
     private final Path file;
 
@@ -32,7 +38,8 @@ final class ServerConfigReader {
         return new ServerConfig.Settings(lossCauses(config, defaults.lossCauses()),
                 wholeNumber(config, "maxOffersPerTrader", ServerConfig.MIN_OFFERS, ServerConfig.MAX_OFFERS, defaults.maxOffersPerTrader()),
                 wholeNumber(config, "maxStoredPerPlayer", ServerConfig.MIN_STORED, ServerConfig.MAX_STORED, defaults.maxStoredPerPlayer()),
-                priceMultiplier(config, defaults.priceMultiplier()));
+                priceMultiplier(config, defaults.priceMultiplier()),
+                itemValues(config, defaults.itemValues()));
     }
 
     private Set<LossCause> lossCauses(UnmodifiableConfig config, Set<LossCause> fallback) {
@@ -82,5 +89,47 @@ final class ServerConfigReader {
         SecondChanceTrader.LOGGER.warn("{}: priceMultiplier must be a number from {} to {}, got '{}'; using {}",
                 file, ServerConfig.MIN_PRICE_MULTIPLIER, ServerConfig.MAX_PRICE_MULTIPLIER, value, fallback);
         return fallback;
+    }
+
+    private Map<ResourceLocation, Integer> itemValues(UnmodifiableConfig config, Map<ResourceLocation, Integer> fallback) {
+        Object value = config.get("itemValues");
+        if (value == null) {
+            return fallback;
+        }
+        if (!(value instanceof List<?> list)) {
+            SecondChanceTrader.LOGGER.warn("{}: itemValues must be a list such as [\"minecraft:diamond=1\"], got '{}'; using the default list",
+                    file, value);
+            return fallback;
+        }
+        Map<ResourceLocation, Integer> values = new LinkedHashMap<>();
+        for (Object element : list) {
+            ResourceLocation item = null;
+            Integer emeralds = null;
+            if (element instanceof String string) {
+                int separator = string.lastIndexOf('=');
+                if (separator > 0) {
+                    item = ResourceLocation.tryParse(string.substring(0, separator).trim());
+                    emeralds = parseWholeNumber(string.substring(separator + 1).trim());
+                }
+            }
+            if (item == null || emeralds == null) {
+                SecondChanceTrader.LOGGER.warn("{}: itemValues entry '{}' is not of the form \"minecraft:diamond=1\", skipped", file, element);
+            } else if (!BuiltInRegistries.ITEM.containsKey(item)) {
+                SecondChanceTrader.LOGGER.warn("{}: itemValues entry '{}' does not name a known item, skipped", file, element);
+            } else if (emeralds < ServerConfig.MIN_ITEM_VALUE || emeralds > ServerConfig.MAX_ITEM_VALUE) {
+                SecondChanceTrader.LOGGER.warn("{}: itemValues entry '{}' must use a whole number from {} to {}, skipped",
+                        file, element, ServerConfig.MIN_ITEM_VALUE, ServerConfig.MAX_ITEM_VALUE);
+            } else {
+                if (values.containsKey(item)) {
+                    SecondChanceTrader.LOGGER.warn("{}: itemValues lists {} more than once; the last entry '{}' applies", file, item, element);
+                }
+                values.put(item, emeralds);
+            }
+        }
+        return values;
+    }
+
+    private static Integer parseWholeNumber(String text) {
+        return WHOLE_NUMBER.matcher(text).matches() ? Integer.valueOf(text) : null;
     }
 }

@@ -14,7 +14,7 @@ Available for NeoForge, Forge and Fabric.
 - **Bought back from the wandering trader.** Every wandering trader offers your 3 newest lost items, after all of its own trades.
 - **Only for the owner.** Nobody else sees your trades or can buy your items, not even at the same trader right after you.
 - **One trade per item.** Each lost stack is one trade that works once. After you buy it, it is gone from your list.
-- **Fair prices.** The price depends on the item's rarity and enchantments, from 1 to 64 emeralds.
+- **Fair prices.** The price depends on the item's rarity, its enchantments and what the items are worth, including everything inside a shulker box or bundle, from 1 to 64 emeralds.
 - **Server config.** Choose which causes count, how many trades a trader offers, how many items are remembered and how expensive they are.
 
 ## How it works
@@ -25,7 +25,13 @@ Available for NeoForge, Forge and Fabric.
 - **Shulker boxes and bundles.** A shulker box or bundle that despawns or falls into the void is recorded with everything inside it. When one is destroyed by lava, fire, a cactus or an explosion, vanilla first spills its contents onto the ground; the empty container is recorded, and the spilled items are your death drops too, so they are recorded on their own if they are lost as well.
 - **Buying an item back.** When you start trading with a wandering trader, your newest lost items (3 by default) are added after its normal trades, newest first. Each trade sells one lost stack, exactly as it was, and can be used once. When you buy it, it leaves your list; the others stay for the next trader. The trades exist only while you trade: they disappear when you close the screen and are never saved with the trader.
 - **Only the owner can buy.** A wandering trader trades with one player at a time. Another player who opens the same trader afterwards sees only the normal trades and their own lost items. The server also checks every purchase, so a lost item can only be taken by its owner and only while it is still on their list.
-- **Prices.** Each item has a base price from its rarity: 1 emerald for common items, 4 for uncommon, 8 for rare and 16 for epic. Every level of its enchantments adds 1 emerald, including the enchantments stored in an enchanted book. The total is multiplied by `priceMultiplier`, rounded, and kept between 1 and 64 emeralds. For example, a diamond sword with Sharpness V, Unbreaking III and Mending costs 1 + 5 + 3 + 1 = 10 emeralds. One price covers the whole stack.
+- **Prices.** One price covers the whole stack: (rarity base + enchantment levels + item values) × `priceMultiplier`, rounded and kept between 1 and 64 emeralds.
+  - Rarity base: 1 emerald for a common item, 4 for uncommon, 8 for rare and 16 for epic.
+  - Enchantment levels: every level adds 1 emerald, including the enchantments stored in an enchanted book.
+  - Item values: each item listed in `itemValues` adds its value for every item in the stack. Diamonds, netherite and diamond and netherite gear are listed by default; other items add nothing.
+  - The enchantment levels and item values of everything inside a shulker box or bundle are added too; the rarity base is only that of the stack itself.
+  - Example: a diamond chestplate with Protection IV and Unbreaking III costs 1 + 4 + 3 + 8 = 16 emeralds.
+  - Example: a shulker box holding 2 stacks of diamonds is worth 1 + 2 × 64 × 1 = 129, so it costs the maximum of 64 emeralds.
 - **The list is limited.** Each player has up to 27 remembered items by default. When a new item is lost and the list is full, the oldest one is forgotten.
 - **Wandering traders stay vanilla.** When and where wandering traders appear does not change, and neither do their normal trades.
 
@@ -78,14 +84,36 @@ maxStoredPerPlayer = 27
 # Multiplies every price, a number from 0.1 to 10.0.
 # Prices are rounded and always stay between 1 and 64 emeralds.
 priceMultiplier = 1.0
+
+# Emeralds each item adds to the price of a lost stack, as "item=value" with a whole number
+# from 0 to 64 per item. Items not listed add 0. Items from other mods work too.
+# Price = (rarity base + enchantment levels + item values) x priceMultiplier, rounded, 1 to 64.
+# Rarity base: common 1, uncommon 4, rare 8, epic 16. Enchantment levels and item values count
+# the stack and everything inside a shulker box or bundle; the value is per item, times the count.
+# Example: a diamond chestplate with Protection IV and Unbreaking III costs 1 + 7 + 8 = 16;
+# a shulker box with 2 stacks of diamonds costs 1 + 128 = 129, so 64.
+itemValues = [
+    "minecraft:diamond=1", "minecraft:diamond_block=9",
+    "minecraft:ancient_debris=2", "minecraft:netherite_scrap=2",
+    "minecraft:netherite_ingot=8", "minecraft:netherite_block=64",
+    "minecraft:diamond_sword=2", "minecraft:diamond_pickaxe=3", "minecraft:diamond_axe=3",
+    "minecraft:diamond_shovel=1", "minecraft:diamond_hoe=2",
+    "minecraft:diamond_helmet=5", "minecraft:diamond_chestplate=8",
+    "minecraft:diamond_leggings=7", "minecraft:diamond_boots=4", "minecraft:diamond_horse_armor=8",
+    "minecraft:netherite_sword=10", "minecraft:netherite_pickaxe=11", "minecraft:netherite_axe=11",
+    "minecraft:netherite_shovel=9", "minecraft:netherite_hoe=10",
+    "minecraft:netherite_helmet=13", "minecraft:netherite_chestplate=16",
+    "minecraft:netherite_leggings=15", "minecraft:netherite_boots=12"
+]
 ```
 
 - `lossCauses`: the causes that are recorded. `"despawn"`: the item lay on the ground until it vanished. `"lava"`: burned in lava. `"fire"`: burned in fire or while on fire. `"cactus"`: destroyed by a cactus. `"explosion"`: destroyed by an explosion, such as a creeper, TNT or a fireball. `"void"`: fell out of the world. Items already on a player's list stay there when a cause is removed.
 - `maxOffersPerTrader`: how many lost items a wandering trader offers to their owner, newest first, from 1 to 10.
 - `maxStoredPerPlayer`: how many lost items are remembered per player, from 1 to 100. When a player loses another item and the list is full, the oldest items are forgotten until the list fits; after lowering the value, a list that is too long shrinks the next time that player loses an item.
 - `priceMultiplier`: multiplies every price, from 0.1 to 10.0. With `0.5`, a 10 emerald item costs 5. The price is rounded and stays between 1 and 64 emeralds.
+- `itemValues`: a list of `"item=value"` entries, the emeralds one item adds to the price, a whole number from 0 to 64. The value counts once per item in the stack and for the items inside shulker boxes and bundles: with `"minecraft:diamond=1"`, 10 diamonds add 10 emeralds. Items not in the list add nothing, and `[]` prices by rarity and enchantments only. A config file without `itemValues` uses the default list shown above.
 
-Your own values and comments are never rewritten. An invalid value falls back to the default of that option with a warning in the log. A file that cannot be read as TOML is left untouched; the defaults are used and the log says what is wrong.
+Your own values and comments are never rewritten. An invalid `lossCauses`, `maxOffersPerTrader`, `maxStoredPerPlayer` or `priceMultiplier`, or an `itemValues` that is not a list, falls back to the default of that option with a warning in the log. An entry of `itemValues` that is not written as `"item=value"`, names an item that does not exist on the server (for example from a mod that is not installed), or has a value outside 0 to 64 is skipped with a warning; the other entries still apply. When an item is listed more than once, the last entry applies and the log warns about it. A file that cannot be read as TOML is left untouched; the defaults are used and the log says what is wrong.
 
 ## Saved data
 

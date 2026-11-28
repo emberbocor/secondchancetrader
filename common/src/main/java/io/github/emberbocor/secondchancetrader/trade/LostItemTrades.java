@@ -36,7 +36,7 @@ public final class LostItemTrades {
             ServerConfig.Settings settings = ServerConfig.settings();
             LostItemData data = LostItemData.get(serverPlayer.server);
             for (LostItem item : data.newest(serverPlayer.getUUID(), settings.maxOffersPerTrader())) {
-                ItemCost cost = new ItemCost(Items.EMERALD, Prices.price(item.stack(), settings.priceMultiplier()));
+                ItemCost cost = new ItemCost(Items.EMERALD, Prices.price(item.stack(), settings.priceMultiplier(), settings.itemValues()));
                 offers.add(new LostItemOffer(serverPlayer.getUUID(), item.id(), cost, item.stack().copy()));
             }
         }

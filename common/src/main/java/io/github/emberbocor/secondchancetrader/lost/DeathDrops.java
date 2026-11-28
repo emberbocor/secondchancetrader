@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import io.github.emberbocor.secondchancetrader.SecondChanceTrader;
 import io.github.emberbocor.secondchancetrader.config.ServerConfig;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -70,21 +71,29 @@ public final class DeathDrops {
     }
 
     public static void despawned(ItemEntity item) {
-        lost(item, LossCause.DESPAWN);
+        lost(item, LossCause.DESPAWN, item.getItem());
     }
 
-    public static void destroyed(ItemEntity item, DamageSource source) {
+    /**
+     * @param hadContainer whether the stack had a container component before it was destroyed; the empty one that
+     *                     vanilla BlockItem#onDestroyed sets on every block item is not part of the lost stack
+     */
+    public static void destroyed(ItemEntity item, DamageSource source, boolean hadContainer) {
         LossCause cause = LossCause.of(source);
         if (cause != null) {
-            lost(item, cause);
+            ItemStack stack = item.getItem().copy();
+            if (!hadContainer) {
+                stack.remove(DataComponents.CONTAINER);
+            }
+            lost(item, cause, stack);
         }
     }
 
     public static void fellIntoVoid(ItemEntity item) {
-        lost(item, LossCause.VOID);
+        lost(item, LossCause.VOID, item.getItem());
     }
 
-    private static void lost(ItemEntity item, LossCause cause) {
+    private static void lost(ItemEntity item, LossCause cause, ItemStack stack) {
         if (!(item.level() instanceof ServerLevel level)) {
             return;
         }
@@ -94,7 +103,6 @@ public final class DeathDrops {
             return;
         }
         marked.secondchancetrader$setOwner(null);
-        ItemStack stack = item.getItem();
         ServerConfig.Settings settings = ServerConfig.settings();
         if (!stack.isEmpty() && settings.lossCauses().contains(cause)) {
             LostItemData.get(level.getServer()).add(owner, stack, settings.maxStoredPerPlayer());

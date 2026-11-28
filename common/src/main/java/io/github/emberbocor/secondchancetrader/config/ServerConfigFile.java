@@ -37,6 +37,27 @@ final class ServerConfigFile {
             # Multiplies every price, a number from 0.1 to 10.0.
             # Prices are rounded and always stay between 1 and 64 emeralds.
             priceMultiplier = 1.0
+
+            # Emeralds each item adds to the price of a lost stack, as "item=value" with a whole number
+            # from 0 to 64 per item. Items not listed add 0. Items from other mods work too.
+            # Price = (rarity base + enchantment levels + item values) x priceMultiplier, rounded, 1 to 64.
+            # Rarity base: common 1, uncommon 4, rare 8, epic 16. Enchantment levels and item values count
+            # the stack and everything inside a shulker box or bundle; the value is per item, times the count.
+            # Example: a diamond chestplate with Protection IV and Unbreaking III costs 1 + 7 + 8 = 16;
+            # a shulker box with 2 stacks of diamonds costs 1 + 128 = 129, so 64.
+            itemValues = [
+                "minecraft:diamond=1", "minecraft:diamond_block=9",
+                "minecraft:ancient_debris=2", "minecraft:netherite_scrap=2",
+                "minecraft:netherite_ingot=8", "minecraft:netherite_block=64",
+                "minecraft:diamond_sword=2", "minecraft:diamond_pickaxe=3", "minecraft:diamond_axe=3",
+                "minecraft:diamond_shovel=1", "minecraft:diamond_hoe=2",
+                "minecraft:diamond_helmet=5", "minecraft:diamond_chestplate=8",
+                "minecraft:diamond_leggings=7", "minecraft:diamond_boots=4", "minecraft:diamond_horse_armor=8",
+                "minecraft:netherite_sword=10", "minecraft:netherite_pickaxe=11", "minecraft:netherite_axe=11",
+                "minecraft:netherite_shovel=9", "minecraft:netherite_hoe=10",
+                "minecraft:netherite_helmet=13", "minecraft:netherite_chestplate=16",
+                "minecraft:netherite_leggings=15", "minecraft:netherite_boots=12"
+            ]
             """;
 
     private ServerConfigFile() {
