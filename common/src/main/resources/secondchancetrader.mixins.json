@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.emberbocor.secondchancetrader.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AbstractVillagerMixin",
+    "EntityMixin",
+    "InventoryMixin",
+    "ItemEntityMixin",
+    "ItemUtilsMixin",
+    "MerchantResultSlotAccessor",
+    "PlayerMixin",
+    "SlotMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
