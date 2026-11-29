@@ -3,6 +3,10 @@ plugins {
     id 'fabric-loom'
 }
 
+base {
+    archivesName = "${mod_id}-${project.name}-${fabric_minecraft_label}"
+}
+
 repositories {
     exclusiveContent {
         forRepository {
@@ -30,12 +34,22 @@ dependencies {
 }
 
 loom {
+    mixin {
+        useLegacyMixinAp = true
+        defaultRefmapName = "${mod_id}.refmap.json"
+    }
     runs {
         client {
-            runDir project.relativePath(rootProject.file("runs/${minecraft_version}/fabric-client"))
+            client()
+            configName = 'Fabric Client'
+            ideConfigGenerated(true)
+            runDir('../runs/1.20.1/fabric-client')
         }
         server {
-            runDir project.relativePath(rootProject.file("runs/${minecraft_version}/fabric-server"))
+            server()
+            configName = 'Fabric Server'
+            ideConfigGenerated(true)
+            runDir('../runs/1.20.1/fabric-server')
             programArg '--nogui'
         }
     }

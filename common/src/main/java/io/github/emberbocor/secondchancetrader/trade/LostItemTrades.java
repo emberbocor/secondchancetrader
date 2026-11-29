@@ -12,8 +12,8 @@ import io.github.emberbocor.secondchancetrader.lost.LostItemData;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -36,7 +36,7 @@ public final class LostItemTrades {
             ServerConfig.Settings settings = ServerConfig.settings();
             LostItemData data = LostItemData.get(serverPlayer.server);
             for (LostItem item : data.newest(serverPlayer.getUUID(), settings.maxOffersPerTrader())) {
-                ItemCost cost = new ItemCost(Items.EMERALD, Prices.price(item.stack(), settings.priceMultiplier(), settings.itemValues()));
+                ItemStack cost = new ItemStack(Items.EMERALD, Prices.price(item.stack(), settings.priceMultiplier(), settings.itemValues()));
                 offers.add(new LostItemOffer(serverPlayer.getUUID(), item.id(), cost, item.stack().copy()));
             }
         }

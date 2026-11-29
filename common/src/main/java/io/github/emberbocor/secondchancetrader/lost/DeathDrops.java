@@ -6,12 +6,16 @@ import org.jetbrains.annotations.Nullable;
 
 import io.github.emberbocor.secondchancetrader.SecondChanceTrader;
 import io.github.emberbocor.secondchancetrader.config.ServerConfig;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 /**
  * Marks the items a player drops on death with the player's UUID and records them when they are lost.
@@ -74,16 +78,18 @@ public final class DeathDrops {
         lost(item, LossCause.DESPAWN, item.getItem());
     }
 
-    /**
-     * @param hadContainer whether the stack had a container component before it was destroyed; the empty one that
-     *                     vanilla BlockItem#onDestroyed sets on every block item is not part of the lost stack
-     */
-    public static void destroyed(ItemEntity item, DamageSource source, boolean hadContainer) {
+    public static void destroyed(ItemEntity item, DamageSource source) {
         LossCause cause = LossCause.of(source);
         if (cause != null) {
             ItemStack stack = item.getItem().copy();
-            if (!hadContainer) {
-                stack.remove(DataComponents.CONTAINER);
+            // In 1.20.1 the contents spill before discard, but the original stack still has their NBT.
+            if (stack.getItem() instanceof BundleItem) {
+                stack.removeTagKey("Items");
+            } else if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof ShulkerBoxBlock) {
+                CompoundTag blockData = BlockItem.getBlockEntityData(stack);
+                if (blockData != null && blockData.contains("Items", Tag.TAG_LIST)) {
+                    blockData.remove("Items");
+                }
             }
             lost(item, cause, stack);
         }

@@ -91,6 +91,8 @@ final class ServerConfigReader {
         return fallback;
     }
 
+    // Forge deprecates this registry, but it is the shared vanilla item lookup.
+    @SuppressWarnings("deprecation")
     private Map<ResourceLocation, Integer> itemValues(UnmodifiableConfig config, Map<ResourceLocation, Integer> fallback) {
         Object value = config.get("itemValues");
         if (value == null) {

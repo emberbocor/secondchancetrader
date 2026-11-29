@@ -50,7 +50,7 @@ public final class ServerConfig {
                 "netherite_sword", 10, "netherite_pickaxe", 11, "netherite_axe", 11, "netherite_shovel", 9, "netherite_hoe", 10,
                 "netherite_helmet", 13, "netherite_chestplate", 16, "netherite_leggings", 15, "netherite_boots", 12};
         for (int i = 0; i < entries.length; i += 2) {
-            values.put(ResourceLocation.withDefaultNamespace((String) entries[i]), (Integer) entries[i + 1]);
+            values.put(ResourceLocation.tryParse((String) entries[i]), (Integer) entries[i + 1]);
         }
         return values;
     }

@@ -3,7 +3,6 @@ package io.github.emberbocor.secondchancetrader.trade;
 import java.util.UUID;
 
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 /**
@@ -19,7 +18,7 @@ public final class LostItemOffer extends MerchantOffer {
     private final UUID owner;
     private final UUID id;
 
-    LostItemOffer(UUID owner, UUID id, ItemCost cost, ItemStack result) {
+    LostItemOffer(UUID owner, UUID id, ItemStack cost, ItemStack result) {
         super(cost, result, MAX_USES, XP, PRICE_MULTIPLIER);
         this.owner = owner;
         this.id = id;
