@@ -12,14 +12,14 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class ServerConfig {
     static final int MIN_OFFERS = 1;
-    static final int MAX_OFFERS = 10;
+    static final int MAX_OFFERS = 30;
     static final int MIN_STORED = 1;
     static final int MAX_STORED = 100;
     static final double MIN_PRICE_MULTIPLIER = 0.1;
     static final double MAX_PRICE_MULTIPLIER = 10.0;
     static final int MIN_ITEM_VALUE = 0;
     static final int MAX_ITEM_VALUE = 64;
-    static final Settings DEFAULTS = new Settings(EnumSet.allOf(LossCause.class), 3, 27, 1.0, defaultItemValues());
+    static final Settings DEFAULTS = new Settings(EnumSet.allOf(LossCause.class), 10, 50, 1.0, defaultItemValues());
 
     private static volatile Settings settings = DEFAULTS;
 

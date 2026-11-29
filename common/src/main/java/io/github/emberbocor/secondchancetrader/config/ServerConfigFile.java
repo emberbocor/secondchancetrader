@@ -27,12 +27,12 @@ final class ServerConfigFile {
             lossCauses = ["despawn", "lava", "fire", "cactus", "explosion", "void"]
 
             # The most lost items a wandering trader offers to their owner, newest first.
-            # A whole number from 1 to 10.
-            maxOffersPerTrader = 3
+            # A whole number from 1 to 30.
+            maxOffersPerTrader = 10
 
             # The most lost items remembered per player, a whole number from 1 to 100.
             # When a new item is recorded and the list is full, the oldest one is forgotten.
-            maxStoredPerPlayer = 27
+            maxStoredPerPlayer = 50
 
             # Multiplies every price, a number from 0.1 to 10.0.
             # Prices are rounded and always stay between 1 and 64 emeralds.

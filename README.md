@@ -11,7 +11,7 @@ Available for NeoForge, Forge and Fabric.
 ## Features
 
 - **Lost death drops are remembered.** Items from your inventory, armor and offhand that you dropped on death are recorded when they are lost, with every detail: count, enchantments, name, durability and all other data, including the contents of shulker boxes and bundles.
-- **Bought back from the wandering trader.** Every wandering trader offers your 3 newest lost items, after all of its own trades.
+- **Bought back from the wandering trader.** Every wandering trader offers your 10 newest lost items, after all of its own trades.
 - **Only for the owner.** Nobody else sees your trades or can buy your items, not even at the same trader right after you.
 - **One trade per item.** Each lost stack is one trade that works once. After you buy it, it is gone from your list.
 - **Fair prices.** The price depends on the item's rarity, its enchantments and what the items are worth, including everything inside a shulker box or bundle, from 1 to 64 emeralds.
@@ -23,7 +23,7 @@ Available for NeoForge, Forge and Fabric.
 - **When an item counts as lost.** A death drop is recorded when it despawns after lying on the ground for 5 minutes, is destroyed by lava, fire, a cactus or an explosion, or falls into the void. Each cause can be turned off in the config. An item that is picked up, by you, another player, a hopper or a mob, is not lost and is not recorded.
 - **Stacks keep their owner.** Your death drops still merge with each other on the ground, as in vanilla, but never with other players' death drops or with other items, so every stack keeps its owner. Death drops stay marked when the chunk unloads and when they go through a portal.
 - **Shulker boxes and bundles.** A shulker box or bundle that despawns or falls into the void is recorded with everything inside it. When one is destroyed by lava, fire, a cactus or an explosion, vanilla first spills its contents onto the ground; the empty container is recorded, and the spilled items are your death drops too, so they are recorded on their own if they are lost as well.
-- **Buying an item back.** When you start trading with a wandering trader, your newest lost items (3 by default) are added after its normal trades, newest first. Each trade sells one lost stack, exactly as it was, and can be used once. When you buy it, it leaves your list; the others stay for the next trader. The trades exist only while you trade: they disappear when you close the screen and are never saved with the trader.
+- **Buying an item back.** When you start trading with a wandering trader, your newest lost items (10 by default) are added after its normal trades, newest first. Each trade sells one lost stack, exactly as it was, and can be used once. When you buy it, it leaves your list; the others stay for the next trader. The trades exist only while you trade: they disappear when you close the screen and are never saved with the trader.
 - **Only the owner can buy.** A wandering trader trades with one player at a time. Another player who opens the same trader afterwards sees only the normal trades and their own lost items. The server also checks every purchase, so a lost item can only be taken by its owner and only while it is still on their list.
 - **Prices.** One price covers the whole stack: (rarity base + enchantment levels + item values) × `priceMultiplier`, rounded and kept between 1 and 64 emeralds.
   - Rarity base: 1 emerald for a common item, 4 for uncommon, 8 for rare and 16 for epic.
@@ -32,7 +32,7 @@ Available for NeoForge, Forge and Fabric.
   - The enchantment levels and item values of everything inside a shulker box or bundle are added too; the rarity base is only that of the stack itself.
   - Example: a diamond chestplate with Protection IV and Unbreaking III costs 1 + 4 + 3 + 8 = 16 emeralds.
   - Example: a shulker box holding 2 stacks of diamonds is worth 1 + 2 × 64 × 1 = 129, so it costs the maximum of 64 emeralds.
-- **The list is limited.** Each player has up to 27 remembered items by default. When a new item is lost and the list is full, the oldest one is forgotten.
+- **The list is limited.** Each player has up to 50 remembered items by default. When a new item is lost and the list is full, the oldest one is forgotten.
 - **Wandering traders stay vanilla.** When and where wandering traders appear does not change, and neither do their normal trades.
 
 ## Requirements
@@ -74,12 +74,12 @@ The file is created with comments on the first server start, or in singleplayer 
 lossCauses = ["despawn", "lava", "fire", "cactus", "explosion", "void"]
 
 # The most lost items a wandering trader offers to their owner, newest first.
-# A whole number from 1 to 10.
-maxOffersPerTrader = 3
+# A whole number from 1 to 30.
+maxOffersPerTrader = 10
 
 # The most lost items remembered per player, a whole number from 1 to 100.
 # When a new item is recorded and the list is full, the oldest one is forgotten.
-maxStoredPerPlayer = 27
+maxStoredPerPlayer = 50
 
 # Multiplies every price, a number from 0.1 to 10.0.
 # Prices are rounded and always stay between 1 and 64 emeralds.
@@ -108,7 +108,7 @@ itemValues = [
 ```
 
 - `lossCauses`: the causes that are recorded. `"despawn"`: the item lay on the ground until it vanished. `"lava"`: burned in lava. `"fire"`: burned in fire or while on fire. `"cactus"`: destroyed by a cactus. `"explosion"`: destroyed by an explosion, such as a creeper, TNT or a fireball. `"void"`: fell out of the world. Items already on a player's list stay there when a cause is removed.
-- `maxOffersPerTrader`: how many lost items a wandering trader offers to their owner, newest first, from 1 to 10.
+- `maxOffersPerTrader`: how many lost items a wandering trader offers to their owner, newest first, from 1 to 30.
 - `maxStoredPerPlayer`: how many lost items are remembered per player, from 1 to 100. When a player loses another item and the list is full, the oldest items are forgotten until the list fits; after lowering the value, a list that is too long shrinks the next time that player loses an item.
 - `priceMultiplier`: multiplies every price, from 0.1 to 10.0. With `0.5`, a 10 emerald item costs 5. The price is rounded and stays between 1 and 64 emeralds.
 - `itemValues`: a list of `"item=value"` entries, the emeralds one item adds to the price, a whole number from 0 to 64. The value counts once per item in the stack and for the items inside shulker boxes and bundles: with `"minecraft:diamond=1"`, 10 diamonds add 10 emeralds. Items not in the list add nothing, and `[]` prices by rarity and enchantments only. A config file without `itemValues` uses the default list shown above.
