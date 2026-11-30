@@ -13,7 +13,7 @@ import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import io.github.emberbocor.secondchancetrader.SecondChanceTrader;
 import io.github.emberbocor.secondchancetrader.lost.LossCause;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 final class ServerConfigReader {
     private static final Set<String> KEYS = Set.of("lossCauses", "maxOffersPerTrader", "maxStoredPerPlayer", "priceMultiplier", "itemValues");
@@ -91,7 +91,7 @@ final class ServerConfigReader {
         return fallback;
     }
 
-    private Map<ResourceLocation, Integer> itemValues(UnmodifiableConfig config, Map<ResourceLocation, Integer> fallback) {
+    private Map<Identifier, Integer> itemValues(UnmodifiableConfig config, Map<Identifier, Integer> fallback) {
         Object value = config.get("itemValues");
         if (value == null) {
             return fallback;
@@ -101,14 +101,14 @@ final class ServerConfigReader {
                     file, value);
             return fallback;
         }
-        Map<ResourceLocation, Integer> values = new LinkedHashMap<>();
+        Map<Identifier, Integer> values = new LinkedHashMap<>();
         for (Object element : list) {
-            ResourceLocation item = null;
+            Identifier item = null;
             Integer emeralds = null;
             if (element instanceof String string) {
                 int separator = string.lastIndexOf('=');
                 if (separator > 0) {
-                    item = ResourceLocation.tryParse(string.substring(0, separator).trim());
+                    item = Identifier.tryParse(string.substring(0, separator).trim());
                     emeralds = parseWholeNumber(string.substring(separator + 1).trim());
                 }
             }

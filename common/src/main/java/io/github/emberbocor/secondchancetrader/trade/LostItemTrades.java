@@ -34,7 +34,7 @@ public final class LostItemTrades {
         removeOffers(offers);
         if (player instanceof ServerPlayer serverPlayer) {
             ServerConfig.Settings settings = ServerConfig.settings();
-            LostItemData data = LostItemData.get(serverPlayer.server);
+            LostItemData data = LostItemData.get(serverPlayer.level().getServer());
             for (LostItem item : data.newest(serverPlayer.getUUID(), settings.maxOffersPerTrader())) {
                 ItemCost cost = new ItemCost(Items.EMERALD, Prices.price(item.stack(), settings.priceMultiplier(), settings.itemValues()));
                 offers.add(new LostItemOffer(serverPlayer.getUUID(), item.id(), cost, item.stack().copy()));
@@ -96,7 +96,7 @@ public final class LostItemTrades {
         return player instanceof ServerPlayer serverPlayer
                 && serverPlayer.getUUID().equals(offer.owner())
                 && merchant.getTradingPlayer() == player
-                && LostItemData.get(serverPlayer.server).contains(offer.owner(), offer.id());
+                && LostItemData.get(serverPlayer.level().getServer()).contains(offer.owner(), offer.id());
     }
 
     /**

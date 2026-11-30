@@ -46,7 +46,7 @@ public final class DeathDrops {
      * Marks an item the player just dropped while the inventory drops everything on death.
      */
     public static void markDrop(Player player, @Nullable ItemEntity item) {
-        if (item != null && player == droppingPlayer && player.isDeadOrDying() && !player.level().isClientSide) {
+        if (item != null && player == droppingPlayer && player.isDeadOrDying() && !player.level().isClientSide()) {
             ((DeathDropOwner) item).secondchancetrader$setOwner(player.getUUID());
         }
     }

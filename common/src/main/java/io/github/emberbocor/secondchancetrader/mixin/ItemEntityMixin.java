@@ -15,11 +15,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import io.github.emberbocor.secondchancetrader.lost.DeathDropOwner;
 import io.github.emberbocor.secondchancetrader.lost.DeathDrops;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 @Mixin(ItemEntity.class)
 public abstract class ItemEntityMixin implements DeathDropOwner {
@@ -55,15 +58,15 @@ public abstract class ItemEntityMixin implements DeathDropOwner {
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("RETURN"))
-    private void secondchancetrader$saveOwner(CompoundTag tag, CallbackInfo ci) {
+    private void secondchancetrader$saveOwner(ValueOutput output, CallbackInfo ci) {
         if (secondchancetrader$owner != null) {
-            tag.putUUID(DeathDrops.OWNER_KEY, secondchancetrader$owner);
+            output.store(DeathDrops.OWNER_KEY, UUIDUtil.CODEC, secondchancetrader$owner);
         }
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
-    private void secondchancetrader$loadOwner(CompoundTag tag, CallbackInfo ci) {
-        secondchancetrader$owner = tag.hasUUID(DeathDrops.OWNER_KEY) ? tag.getUUID(DeathDrops.OWNER_KEY) : null;
+    private void secondchancetrader$loadOwner(ValueInput input, CallbackInfo ci) {
+        secondchancetrader$owner = input.read(DeathDrops.OWNER_KEY, UUIDUtil.CODEC).orElse(null);
     }
 
     // Stacks only merge when they belong to the same player, or both to nobody.
@@ -85,14 +88,14 @@ public abstract class ItemEntityMixin implements DeathDropOwner {
 
     // Whether the stack had a container component before ItemStack#onDestroyed: vanilla BlockItem sets an empty one
     // on every block item it destroys.
-    @Inject(method = "hurt", at = @At("HEAD"))
-    private void secondchancetrader$beforeHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "hurtServer", at = @At("HEAD"))
+    private void secondchancetrader$beforeHurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         secondchancetrader$hadContainer = getItem().has(DataComponents.CONTAINER);
     }
 
     // Health reached 0. Containers have already spilled their contents (ItemStack#onDestroyed).
-    @Inject(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/item/ItemEntity;discard()V"))
-    private void secondchancetrader$destroyed(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/item/ItemEntity;discard()V"))
+    private void secondchancetrader$destroyed(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         DeathDrops.destroyed((ItemEntity) (Object) this, source, secondchancetrader$hadContainer);
     }
 }

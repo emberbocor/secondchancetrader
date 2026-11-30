@@ -7,22 +7,28 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
 
 import io.github.emberbocor.secondchancetrader.SecondChanceTrader;
 import net.minecraft.SharedConstants;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The lost items of every player, stored once per world (in the overworld's data folder), oldest first.
@@ -30,8 +36,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class LostItemData extends SavedData {
     // Vanilla needs a data fix type for the file. Command storage holds free-form data and has no fixes,
     // so the file is read as written; the item stacks inside are fixed below with the vanilla item stack fixer.
-    private static final SavedData.Factory<LostItemData> FACTORY =
-            new SavedData.Factory<>(LostItemData::new, LostItemData::load, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+    private static final SavedDataType<LostItemData> TYPE = new SavedDataType<>(
+            SecondChanceTrader.MODID, LostItemData::new, new LostItemDataCodec(), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
     private static final String PLAYERS_KEY = "players";
     private static final String OWNER_KEY = "owner";
     private static final String ITEMS_KEY = "items";
@@ -41,7 +47,7 @@ public final class LostItemData extends SavedData {
     private final Map<UUID, List<LostItem>> players = new HashMap<>();
 
     public static LostItemData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, SecondChanceTrader.MODID);
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
     /**
@@ -92,20 +98,19 @@ public final class LostItemData extends SavedData {
         return true;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        NbtUtils.addCurrentDataVersion(tag);
+    private CompoundTag save(DynamicOps<Tag> ops) {
+        CompoundTag tag = NbtUtils.addCurrentDataVersion(new CompoundTag());
         ListTag playerTags = new ListTag();
         for (Map.Entry<UUID, List<LostItem>> player : players.entrySet()) {
             ListTag itemTags = new ListTag();
             for (LostItem item : player.getValue()) {
                 CompoundTag itemTag = new CompoundTag();
-                itemTag.putUUID(ID_KEY, item.id());
-                itemTag.put(ITEM_KEY, item.stack().save(registries));
+                itemTag.store(ID_KEY, UUIDUtil.CODEC, item.id());
+                itemTag.store(ITEM_KEY, ItemStack.CODEC, ops, item.stack());
                 itemTags.add(itemTag);
             }
             CompoundTag playerTag = new CompoundTag();
-            playerTag.putUUID(OWNER_KEY, player.getKey());
+            playerTag.store(OWNER_KEY, UUIDUtil.CODEC, player.getKey());
             playerTag.put(ITEMS_KEY, itemTags);
             playerTags.add(playerTag);
         }
@@ -113,31 +118,36 @@ public final class LostItemData extends SavedData {
         return tag;
     }
 
-    private static LostItemData load(CompoundTag tag, HolderLookup.Provider registries) {
-        int currentVersion = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+    private static LostItemData load(CompoundTag tag, DynamicOps<Tag> ops) {
+        int currentVersion = SharedConstants.getCurrentVersion().dataVersion().version();
         int version = NbtUtils.getDataVersion(tag, currentVersion);
         LostItemData data = new LostItemData();
-        for (Tag playerEntry : tag.getList(PLAYERS_KEY, Tag.TAG_COMPOUND)) {
-            CompoundTag playerTag = (CompoundTag) playerEntry;
-            if (!playerTag.hasUUID(OWNER_KEY)) {
+        for (Tag playerEntry : tag.getListOrEmpty(PLAYERS_KEY)) {
+            if (!(playerEntry instanceof CompoundTag playerTag)) {
                 continue;
             }
-            UUID owner = playerTag.getUUID(OWNER_KEY);
+            UUID owner = playerTag.read(OWNER_KEY, UUIDUtil.CODEC).orElse(null);
+            if (owner == null) {
+                continue;
+            }
             List<LostItem> items = new ArrayList<>();
-            for (Tag itemEntry : playerTag.getList(ITEMS_KEY, Tag.TAG_COMPOUND)) {
-                CompoundTag itemTag = (CompoundTag) itemEntry;
-                if (!itemTag.hasUUID(ID_KEY) || !itemTag.contains(ITEM_KEY, Tag.TAG_COMPOUND)) {
+            for (Tag itemEntry : playerTag.getListOrEmpty(ITEMS_KEY)) {
+                if (!(itemEntry instanceof CompoundTag itemTag)) {
                     continue;
                 }
-                Tag stackTag = itemTag.get(ITEM_KEY);
+                UUID id = itemTag.read(ID_KEY, UUIDUtil.CODEC).orElse(null);
+                if (id == null || !(itemTag.get(ITEM_KEY) instanceof CompoundTag storedStack)) {
+                    continue;
+                }
+                Tag stackTag = storedStack;
                 if (version < currentVersion) {
                     stackTag = DataFixers.getDataFixer()
                             .update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stackTag), version, currentVersion)
                             .getValue();
                 }
-                Optional<ItemStack> stack = ItemStack.parse(registries, stackTag);
+                Optional<ItemStack> stack = ItemStack.CODEC.parse(ops, stackTag).result();
                 if (stack.isPresent() && !stack.get().isEmpty()) {
-                    items.add(new LostItem(itemTag.getUUID(ID_KEY), stack.get()));
+                    items.add(new LostItem(id, stack.get()));
                 } else {
                     SecondChanceTrader.LOGGER.warn("Could not read a lost item of player {}, it is skipped: {}", owner, stackTag);
                 }
@@ -147,5 +157,23 @@ public final class LostItemData extends SavedData {
             }
         }
         return data;
+    }
+
+    // Read the legacy NBT shape before decoding individual stacks so a bad entry cannot invalidate the file.
+    private static final class LostItemDataCodec implements Codec<LostItemData> {
+        @Override
+        public <T> DataResult<Pair<LostItemData, T>> decode(DynamicOps<T> ops, T input) {
+            return CompoundTag.CODEC.decode(ops, input)
+                    .map(pair -> pair.mapFirst(tag -> load(tag, nbtOps(ops))));
+        }
+
+        @Override
+        public <T> DataResult<T> encode(LostItemData data, DynamicOps<T> ops, T prefix) {
+            return CompoundTag.CODEC.encode(data.save(nbtOps(ops)), ops, prefix);
+        }
+
+        private static DynamicOps<Tag> nbtOps(DynamicOps<?> ops) {
+            return ops instanceof RegistryOps<?> registryOps ? registryOps.withParent(NbtOps.INSTANCE) : NbtOps.INSTANCE;
+        }
     }
 }

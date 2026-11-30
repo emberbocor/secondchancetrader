@@ -10,7 +10,7 @@
     "ItemEntityMixin",
     "ItemUtilsMixin",
     "MerchantResultSlotAccessor",
-    "PlayerMixin",
+    "LivingEntityMixin",
     "SlotMixin"
   ],
   "injectors": {
