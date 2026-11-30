@@ -89,6 +89,11 @@ public final class DeathDrops {
                 CompoundTag blockData = BlockItem.getBlockEntityData(stack);
                 if (blockData != null && blockData.contains("Items", Tag.TAG_LIST)) {
                     blockData.remove("Items");
+                    // The block entity id alone would keep the empty box from matching a vanilla empty box.
+                    if (blockData.isEmpty() || (blockData.size() == 1
+                            && "minecraft:shulker_box".equals(blockData.getString("id")))) {
+                        stack.removeTagKey("BlockEntityTag");
+                    }
                 }
             }
             lost(item, cause, stack);
