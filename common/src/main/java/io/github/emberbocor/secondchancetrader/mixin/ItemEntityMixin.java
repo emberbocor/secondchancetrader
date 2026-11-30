@@ -48,9 +48,8 @@ public abstract class ItemEntityMixin implements DeathDropOwner {
     }
 
     // Contents spilled by a destroyed shulker box or bundle that was a death drop belong to the same player.
-    @Inject(method = "<init>(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;DDD)V", at = @At("RETURN"))
-    private void secondchancetrader$markSpilledContents(Level level, double x, double y, double z, ItemStack stack,
-            double deltaX, double deltaY, double deltaZ, CallbackInfo ci) {
+    @Inject(method = "<init>(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;)V", at = @At("RETURN"))
+    private void secondchancetrader$markSpilledContents(Level level, double x, double y, double z, ItemStack stack, CallbackInfo ci) {
         UUID owner = DeathDrops.spillOwner();
         if (owner != null) {
             secondchancetrader$owner = owner;
