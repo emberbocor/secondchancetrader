@@ -1,5 +1,8 @@
 package io.github.emberbocor.secondchancetrader.lost;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,9 +21,12 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -29,6 +35,8 @@ import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.SavedDataStorage;
 
 /**
  * The lost items of every player, stored once per world (in the overworld's data folder), oldest first.
@@ -37,7 +45,8 @@ public final class LostItemData extends SavedData {
     // Vanilla needs a data fix type for the file. Command storage holds free-form data and has no fixes,
     // so the file is read as written; the item stacks inside are fixed below with the vanilla item stack fixer.
     private static final SavedDataType<LostItemData> TYPE = new SavedDataType<>(
-            SecondChanceTrader.MODID, LostItemData::new, new LostItemDataCodec(), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+            Identifier.fromNamespaceAndPath(SecondChanceTrader.MODID, SecondChanceTrader.MODID),
+            LostItemData::new, new LostItemDataCodec(), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
     private static final String PLAYERS_KEY = "players";
     private static final String OWNER_KEY = "owner";
     private static final String ITEMS_KEY = "items";
@@ -47,7 +56,28 @@ public final class LostItemData extends SavedData {
     private final Map<UUID, List<LostItem>> players = new HashMap<>();
 
     public static LostItemData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        SavedDataStorage storage = server.overworld().getDataStorage();
+        LostItemData data = storage.get(TYPE);
+        if (data == null) {
+            data = readLegacy(server);
+            storage.set(TYPE, data);
+        }
+        return data;
+    }
+
+    // Vanilla moves known saved data to the new layout and leaves the mod's file in the world's old data folder.
+    private static LostItemData readLegacy(MinecraftServer server) {
+        Path file = server.getWorldPath(LevelResource.DATA).resolve(SecondChanceTrader.MODID + ".dat");
+        if (Files.exists(file)) {
+            try {
+                CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+                CompoundTag tag = root.getCompound("data").orElseThrow();
+                return load(tag, server.registryAccess().createSerializationContext(NbtOps.INSTANCE));
+            } catch (IOException | RuntimeException e) {
+                SecondChanceTrader.LOGGER.error("Could not read lost items in {}", file, e);
+            }
+        }
+        return new LostItemData();
     }
 
     /**

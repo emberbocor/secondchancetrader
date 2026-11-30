@@ -7,6 +7,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.BundleContents;
@@ -36,7 +37,7 @@ final class Prices {
     private static Rarity baseRarity(ItemStack stack) {
         Rarity rarity = stack.getOrDefault(DataComponents.RARITY, Rarity.COMMON);
         Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (!id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) || stack.getComponentsPatch().get(DataComponents.RARITY) != null) {
+        if (!id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) || stack.hasNonDefault(DataComponents.RARITY)) {
             return rarity;
         }
         return switch (id.getPath()) {
@@ -94,13 +95,13 @@ final class Prices {
      * inside it: shulker boxes and other block items through their container contents, bundles through their bundle
      * contents.
      */
-    private static long contentValue(ItemStack stack, Map<Identifier, Integer> itemValues) {
+    private static long contentValue(ItemInstance stack, Map<Identifier, Integer> itemValues) {
         long value = enchantmentLevels(stack)
-                + (long) itemValues.getOrDefault(BuiltInRegistries.ITEM.getKey(stack.getItem()), 0) * stack.getCount();
-        for (ItemStack content : stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems()) {
+                + (long) itemValues.getOrDefault(BuiltInRegistries.ITEM.getKey(stack.typeHolder().value()), 0) * stack.count();
+        for (ItemInstance content : stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems()) {
             value += contentValue(content, itemValues);
         }
-        for (ItemStack content : stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).items()) {
+        for (ItemInstance content : stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).items()) {
             value += contentValue(content, itemValues);
         }
         return value;
@@ -109,7 +110,7 @@ final class Prices {
     /**
      * The levels of the enchantments on the item and of the enchantments stored in an enchanted book.
      */
-    private static int enchantmentLevels(ItemStack stack) {
+    private static int enchantmentLevels(ItemInstance stack) {
         return levels(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY))
                 + levels(stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY));
     }

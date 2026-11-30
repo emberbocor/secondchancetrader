@@ -39,12 +39,12 @@ Available for NeoForge, Forge and Fabric.
 
 | | NeoForge | Forge | Fabric |
 |---|---|---|---|
-| Minecraft | 1.21.11 | 1.21.11 | 1.21.11 |
-| Loader | NeoForge 21.11.42 or newer | Forge 61.0.1 or newer | Fabric Loader 0.17.3 or newer |
-| Other | | | Fabric API 0.139.5 or newer |
-| Jar | `secondchancetrader-neoforge-1.21.11-<version>.jar` | `secondchancetrader-forge-1.21.11-<version>.jar` | `secondchancetrader-fabric-1.21.11-<version>.jar` |
+| Minecraft | 26.1–26.1.2 | 26.1–26.1.2 | 26.1–26.1.2 |
+| Loader | NeoForge 26.1.0.1-beta or newer for your Minecraft version | Forge 62.0.0 (26.1), 63.0.0 (26.1.1) or 64.0.0 (26.1.2) or newer for that Minecraft version | Fabric Loader 0.18.4 or newer |
+| Other | | | Fabric API 0.144.0+26.1 or newer for Minecraft 26.1–26.1.2 |
+| Jar | `secondchancetrader-neoforge-26.1-26.1.2-<version>.jar` | `secondchancetrader-forge-26.1-26.1.2-<version>.jar` | `secondchancetrader-fabric-26.1-26.1.2-<version>.jar` |
 
-On Minecraft 1.21.11, NeoForge and Forge are separate loaders that do not run each other's mods, so each has its own jar. Pick the jar that matches your server's loader.
+On Minecraft 26.1–26.1.2, NeoForge and Forge are separate loaders that do not run each other's mods, so each has its own jar. Pick the jar that matches your server's loader.
 
 The Fabric jar bundles [NightConfig](https://github.com/TheElectronWill/night-config) (core and toml, LGPL-3.0) to read the TOML config. NeoForge and Forge already ship it.
 
@@ -117,13 +117,13 @@ Your own values and comments are never rewritten. An invalid `lossCauses`, `maxO
 
 ## Saved data
 
-The lists of lost items are saved with the world in `data/secondchancetrader.dat` in the world folder, by player UUID, and survive restarts. Each item is saved in full, together with the Minecraft data version, so the items are upgraded the same way vanilla upgrades items when the world is opened in a newer Minecraft version.
+The lists of lost items are saved with the world in `dimensions/minecraft/overworld/data/secondchancetrader/secondchancetrader.dat` in the world folder, by player UUID, and survive restarts. Each item is saved in full, together with the Minecraft data version, so the items are upgraded the same way vanilla upgrades items when the world is opened in a newer Minecraft version. When upgrading a world from an earlier Minecraft version, the old `data/secondchancetrader.dat` is read if the new file does not exist.
 
 A death drop that is still on the ground carries its owner's UUID under its own key, `secondchancetrader:owner`.
 
 ## Removing the mod
 
-The world opens normally. `data/secondchancetrader.dat` is no longer read and can be deleted; the lost items on it can no longer be bought. Death drops still on the ground behave like any other item, and vanilla ignores the owner key on them. Wandering traders keep only their normal trades, since the lost item trades are never saved with them.
+The world opens normally. The saved data file, and the old `data/secondchancetrader.dat` if present, can be deleted; the lost items can no longer be bought. Death drops still on the ground behave like any other item, and vanilla ignores the owner key on them. Wandering traders keep only their normal trades, since the lost item trades are never saved with them.
 
 ## Compatibility
 
@@ -133,11 +133,13 @@ The world opens normally. `data/secondchancetrader.dat` is no longer read and ca
 
 ## Building from source
 
+Use JDK 25.
+
 ```
 ./gradlew build
 ```
 
-The jars are written to `neoforge/build/libs/`, `forge/build/libs/` and `fabric/build/libs/`.
+The jars are written to `neoforge/build/libs/`, `forge/build/libs/` and `fabric/build/libs/`. Development runs use `runs/26.1/` with the `neoforge`, `forge-client`, `forge-server`, `fabric-client` and `fabric-server` subdirectories.
 
 ## License
 
